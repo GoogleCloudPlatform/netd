@@ -11,6 +11,14 @@ function init_default_cmd_mocks() {
   export -f iptables
 
   # shellcheck disable=SC2329
+  function iptables-restore() {
+    # shellcheck disable=SC2317
+    cat >/dev/null
+    echo "[MOCK called] iptables-restore $*"
+  }
+  export -f iptables-restore
+
+  # shellcheck disable=SC2329
   function ip6tables() {
     # shellcheck disable=SC2317
     echo "[MOCK called] ip6tables $*"

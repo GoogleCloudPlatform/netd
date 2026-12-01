@@ -190,17 +190,16 @@ populate_ip6tables() {
 allow_metadata_server_dns() {
   local -r chain='GCP-MDS'
   local -ar drop=(PREROUTING -d 169.254.169.254/32 -j DROP)
-  local -ar jump=(PREROUTING -d 169.254.169.254/32 -j "${chain}")
   iptables -w -t mangle -C "${drop[@]}" 2>/dev/null || return 0
-  iptables -w -t mangle -C "${jump[@]}" 2>/dev/null && return 0
   if iptables-restore -w --noflush <<EOF; then
 *mangle
 :${chain} - [0:0]
+-F ${chain}
 -A ${chain} -p udp --dport 53 -j RETURN
 -A ${chain} -p tcp --dport 53 -j RETURN
 -A ${chain} -j DROP
 -D ${drop[*]}
--A ${jump[*]}
+-A PREROUTING -d 169.254.169.254/32 -j ${chain}
 COMMIT
 EOF
     log "Replaced metadata server DROP with ${chain} in mangle PREROUTING"

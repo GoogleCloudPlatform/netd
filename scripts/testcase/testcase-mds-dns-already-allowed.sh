@@ -17,15 +17,7 @@ function before_test() {
   # shellcheck disable=SC2329
   function iptables() {
     # shellcheck disable=SC2317
-    case "$*" in
-      "-w -t mangle -C PREROUTING -d 169.254.169.254/32 -j DROP" | \
-      "-w -t mangle -C PREROUTING -d 169.254.169.254/32 -j GCP-MDS")
-        return 0
-        ;;
-      *)
-        return 1
-        ;;
-    esac
+    return 1
   }
   export -f iptables
 

@@ -43,6 +43,7 @@ function verify() {
   expected='ARGS: -w --noflush
 *mangle
 :GCP-MDS - [0:0]
+-F GCP-MDS
 -A GCP-MDS -p udp --dport 53 -j RETURN
 -A GCP-MDS -p tcp --dport 53 -j RETURN
 -A GCP-MDS -j DROP

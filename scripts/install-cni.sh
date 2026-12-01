@@ -184,7 +184,33 @@ populate_ip6tables() {
   ip6tables -I OUTPUT -m state --state NEW,ESTABLISHED,RELATED -j ACCEPT -w
 }
 
+# Replace a catch-all 169.254.169.254/32 DROP rule in mangle PREROUTING with a
+# custom chain that allows UDP/TCP port 53 (atomic best-effort batch; warns and
+# continues on failure).
+allow_metadata_server_dns() {
+  local -r chain='GCP-MDS'
+  local -ar drop=(PREROUTING -d 169.254.169.254/32 -j DROP)
+  local -ar jump=(PREROUTING -d 169.254.169.254/32 -j "${chain}")
+  iptables -w -t mangle -C "${drop[@]}" 2>/dev/null || return 0
+  iptables -w -t mangle -C "${jump[@]}" 2>/dev/null && return 0
+  if iptables-restore -w --noflush <<EOF; then
+*mangle
+:${chain} - [0:0]
+-A ${chain} -p udp --dport 53 -j RETURN
+-A ${chain} -p tcp --dport 53 -j RETURN
+-A ${chain} -j DROP
+-D ${drop[*]}
+-A ${jump[*]}
+COMMIT
+EOF
+    log "Replaced metadata server DROP with ${chain} in mangle PREROUTING"
+  else
+    log "WARNING: could not allow DNS to metadata server; continuing"
+  fi
+}
+
 if [[ "${ENABLE_CILIUM_PLUGIN}" == "true" ]]; then
+  allow_metadata_server_dns
   dpv2_unified_cni=$(jq '.metadata.labels."cloud.google.com/gke-dpv2-unified-cni"' <<<"${node_object}")
   log "Using Cilium plug-in; unified mode: '${dpv2_unified_cni}' (no action needed here if not null)"
   if [[ "${dpv2_unified_cni}" != "null" ]]; then
